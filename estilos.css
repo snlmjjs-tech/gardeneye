@@ -179,3 +179,5 @@ footer { background: #fff; border-top: 8px solid var(--hoja); padding: 2rem 0; f
 .demo button { border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 .acceso { max-width: 30rem; }
 code { overflow-wrap: anywhere; }
+.comentario.respuesta { margin-left: 2rem; background: var(--verde-claro); }
+.respuesta .avatar { background: var(--bosque); color: #fff; }

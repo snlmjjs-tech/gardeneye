@@ -101,7 +101,7 @@ function progreso() {
 function muro(limite) {
   const lista = datos.comentarios.filter(c => c.aprobado).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, limite);
   return `<section class="tarjeta"><h2>${icono("comunidad")} ${t("comentarios")}</h2>
-    ${lista.map(c => `<div class="comentario"><span class="avatar">${esc(c.nombre.charAt(0))}</span><p><strong>${esc(c.nombre)}</strong> <span class="suave">${fechaBonita(c.fecha)}</span><br>${esc(c.texto)}</p></div>`).join("") || `<p class="suave">${t("sinComentarios")}</p>`}
+    ${lista.map(c => `<div class="comentario"><span class="avatar">${esc(c.nombre.charAt(0))}</span><p><strong>${esc(c.nombre)}</strong> <span class="suave">${fechaBonita(c.fecha)}</span><br>${esc(c.texto)}</p></div>${c.respuesta ? `<div class="comentario respuesta"><span class="avatar">${icono("hoja")}</span><p><strong>${t("equipoGE")}</strong><br>${esc(c.respuesta)}</p></div>` : ""}`).join("") || `<p class="suave">${t("sinComentarios")}</p>`}
     <form data-form="comentario">
       ${campo(t("tuNombre"), `<input name="nombre" maxlength="20" required>`)}
       ${campo(t("escribe"), `<input name="texto" maxlength="200" required>`)}
@@ -260,6 +260,13 @@ const PAGINAS = {
     ${datos.comentarios.map(c => c.aprobado ? "" : `<div class="tarjeta"><p><strong>${esc(c.nombre)}</strong>: ${esc(c.texto)}</p>
       <button type="button" class="boton" data-accion="aprobarC" data-id="${esc(c.id)}">${t("aprobar")}</button>
       <button type="button" class="boton secundario" data-accion="rechazarC" data-id="${esc(c.id)}">${t("rechazar")}</button></div>`).join("") || `<p class="suave">${t("nadaComentarios")}</p>`}
+    <h2>${t("responder")}</h2>
+    ${datos.comentarios.filter(c => c.aprobado).sort((a, b) => Number(!!a.respuesta) - Number(!!b.respuesta) || b.fecha.localeCompare(a.fecha)).map(c => `
+      <form class="tarjeta" data-form="respuesta" data-id="${esc(c.id)}" style="margin-bottom:.8rem">
+        <p style="margin:0"><strong>${esc(c.nombre)}</strong> <span class="suave">${fechaBonita(c.fecha)}</span><br>${esc(c.texto)}</p>
+        ${campo(t("tuRespuesta"), `<textarea name="respuesta" maxlength="300">${esc(c.respuesta)}</textarea>`)}
+        <button class="boton">${t("guardarRespuesta")}</button>
+      </form>`).join("") || `<p class="suave">${t("sinComentarios")}</p>`}
     <h2>${t("publicarFoto")}</h2>
     <form class="tarjeta" data-form="publicar">
       ${campo(t("elegirFoto"), `<input type="file" name="archivo" accept="image/*" required>`)}
@@ -337,7 +344,7 @@ function dibujar() {
     <p>${t("patrocina")} · Instituto Comercial Alberto Valenzuela Llanos, San Fernando, Chile</p></div>`;
 }
 
-const firmaForm = f => [f.dataset.form, f.dataset.curso, f.dataset.n].join("|");
+const firmaForm = f => [f.dataset.form, f.dataset.curso, f.dataset.n, f.dataset.id].join("|");
 function refrescar() {
   const escritos = [...document.querySelectorAll("form[data-sucio]")];
   const foco = document.activeElement;
@@ -444,6 +451,10 @@ document.addEventListener("submit", async ev => {
   if (tipo === "comentario") {
     tarea = agregar("comentarios", { nombre: v.nombre.trim(), texto: v.texto.trim(), fecha: hoy(), aprobado: false });
     mensaje = "comentarioEnviado";
+  }
+  if (tipo === "respuesta") {
+    tarea = actualizar("comentarios", f.dataset.id, { respuesta: v.respuesta.trim() });
+    mensaje = "respuestaGuardada";
   }
   if (tipo === "curso") { const nuevo = leerCultivo(v); tarea = guardarSitio(d => d.cursos.push({ id, nombre: v.nombre.trim(), ...nuevo })); }
   if (tipo === "cultivo") {

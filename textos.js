@@ -1,5 +1,8 @@
 /* Todos los textos fijos de la página. Cada línea: clave: ["español", "inglés"] */
 const TEXTOS = {
+  equipoGE: ["Equipo GardenEye", "GardenEye team"], responder: ["Responder comentarios", "Reply to comments"],
+  tuRespuesta: ["Respuesta (déjala vacía para quitarla)", "Reply (leave empty to remove it)"],
+  guardarRespuesta: ["Publicar respuesta", "Post reply"], respuestaGuardada: ["Respuesta guardada.", "Reply saved."],
   queSePlanta: ["¿Qué se va a plantar?", "What will be planted?"], cultivoIngles: ["En inglés (opcional)", "In English (optional)"],
   cambiarCultivo: ["Guardar cultivo", "Save crop"],
   noGuardado: ["No se pudo guardar. Revisa tu conexión e inténtalo otra vez.", "Could not save. Check your connection and try again."],
