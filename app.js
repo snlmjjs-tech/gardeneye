@@ -133,7 +133,7 @@ const PAGINAS = {
         <h1>Garden <span>Eye</span></h1>
         <p class="cinta">${t("subtitulo")}</p>
         <p class="entrada">${t("portadaTexto")}</p>
-        <p class="botones"><a class="boton sol" href="#envivo">${icono("video")} ${t("verEnVivo")}</a> <a class="boton borde" href="#huerto">${t("verHuerto")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
+        <p class="botones"><a class="boton sol" href="#envivo"><span class="grabando" aria-hidden="true"></span> ${t("verEnVivo")}</a> <a class="boton borde" href="#huerto">${t("verHuerto")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
       </div>
       <img class="portada-foto" src="img/portada.webp" alt="">
     </div></section>

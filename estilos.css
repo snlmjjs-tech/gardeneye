@@ -195,3 +195,8 @@ code { overflow-wrap: anywhere; }
 @media (max-width: 420px) { .logo { height: 60px; } .insignia { height: 52px; } .marca { gap: .4rem; } }
 @media (min-width: 1100px) { .logo { height: 80px; } .insignia { height: 70px; } .marca strong { font-size: 1.4rem; } nav a { padding: .6rem .6rem; font-size: .88rem; } }
 @media (min-width: 1500px) { .logo { height: 112px; } .insignia { height: 96px; } .marca { gap: 1rem; } .marca strong { font-size: 2.1rem; } .marca small { font-size: .9rem; } nav a { padding: .65rem 1rem; font-size: .95rem; } }
+
+/* Punto rojo que late, como una grabación */
+.grabando { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--tomate); }
+@media (prefers-reduced-motion: no-preference) { .grabando { animation: latido 1.4s ease-out infinite; } }
+@keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(215,48,31,.75); } 70%, 100% { box-shadow: 0 0 0 10px rgba(215,48,31,0); } }
