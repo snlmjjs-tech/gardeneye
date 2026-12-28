@@ -1,5 +1,11 @@
 /* Todos los textos fijos de la página. Cada línea: clave: ["español", "inglés"] */
 const TEXTOS = {
+  pendientesMenu: ["Gestión", "Manage"], camas: ["Camas y registros", "Beds and records"],
+  panelAviso: ["Panel de gestión de prueba: los cambios se guardan solo en este equipo.", "Test management panel: changes are saved on this device only."],
+  verPublica: ["Ver la página pública", "View the public site"],
+  publicarFoto: ["Publicar una foto", "Publish a photo"], tituloFoto: ["Título", "Title"], publicar: ["Publicar", "Publish"],
+  fotoPublicada: ["Foto publicada.", "Photo published."],
+  publicado: ["Contenido publicado", "Published content"], borrar: ["Borrar", "Delete"], nadaPublicado: ["Nada publicado todavía.", "Nothing published yet."],
   nadaComentarios: ["No hay comentarios pendientes.", "No comments waiting."],
   nuestroHuerto: ["Nuestro Huerto", "Our Garden"], crecimiento: ["Crecimiento", "Growth"], comunidad: ["Comunidad", "Community"], recursos: ["Recursos", "Resources"],
   entrar: ["Iniciar sesión", "Log in"],
@@ -24,7 +30,7 @@ const TEXTOS = {
   verComo: ["Ver como:", "View as:"],
   visitante: ["Visitante", "Visitor"],
   admin: ["Administrador", "Administrator"],
-  inicio: ["Inicio", "Home"], huerto: ["Huerto", "Garden"], galeria: ["Galería", "Gallery"], especies: ["Especies", "Species"], talleres: ["Talleres", "Workshops"], avances: ["Avances", "Progress"], administrar: ["Administración", "Admin"], miCama: ["Mi cama", "My bed"],
+  inicio: ["Inicio", "Home"], huerto: ["Huerto", "Garden"], galeria: ["Galería", "Gallery"], especies: ["Especies", "Species"], talleres: ["Talleres", "Workshops"], avances: ["Avances", "Progress"], administrar: ["Panel de gestión", "Management panel"], miCama: ["Mi cama", "My bed"],
 
   lema: ["Un huerto que aprende y recuerda", "A garden that learns and remembers"],
   intro: ["En el Instituto Comercial Alberto Valenzuela Llanos (INCOSAF) de San Fernando transformamos espacios sin uso en un huerto escolar. Cada curso adopta una cama de cultivo, la cuida y registra lo que observa. Con talleres bilingües de agroecología, buscamos aprender a cultivar, cuidar el clima desde nuestra comunidad y dejar una memoria del huerto para quienes vengan después.",

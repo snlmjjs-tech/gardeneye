@@ -4,6 +4,12 @@ Página bilingüe del huerto escolar del Instituto Comercial Alberto Valenzuela 
 
 **Estado: prototipo.** Los datos son de ejemplo y se guardan solo en el navegador de cada persona. Todavía no hay cuentas ni base de datos.
 
+## Panel de gestión
+
+`gestion.html` sirve para aprobar comentarios, publicar fotos y editar el progreso, las camas, los talleres y las especies.
+
+**Todavía es de prueba:** los cambios se guardan solo en el navegador donde se hacen. Aún no tiene contraseña.
+
 ## Qué archivo editar
 
 | Quiero cambiar... | Archivo |

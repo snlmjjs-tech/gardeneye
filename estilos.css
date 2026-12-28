@@ -33,6 +33,7 @@ a { color: var(--verde-oscuro); }
 .ancho { width: 100%; max-width: 1760px; margin: 0 auto; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
 .barra, .pie-int { max-width: 1760px; margin: 0 auto; padding-left: clamp(1rem, 4vw, 4rem); padding-right: clamp(1rem, 4vw, 4rem); }
 .pagina { padding-top: 2rem; padding-bottom: 3rem; }
+.pagina > h2 { margin-top: 2.2rem; }
 main { min-height: 55vh; }
 
 /* Encabezado */

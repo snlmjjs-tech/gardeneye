@@ -1,7 +1,9 @@
 /* Lógica de la página */
 let datos = cargarDatos();
 let idioma = "es";
-let rol = "visitante";           // "visitante", "admin" o el id de un curso
+// gestion.html es el panel de gestión; index.html es la página pública
+const PANEL = document.body.dataset.panel === "gestion";
+const rol = PANEL ? "admin" : "visitante";
 let editando = null;             // número del taller que se está editando
 try { idioma = localStorage.getItem("gardeneye-idioma") || "es"; } catch (e) { }
 
@@ -46,7 +48,7 @@ async function reducirFoto(archivo) {
 
 const galeria = fotos => fotos.length ? `<div class="rejilla">${fotos.map(f => `
   <figure class="tarjeta" style="margin:0"><img class="foto" src="${esc(f.src)}" alt="${esc(f.texto || t("fotos"))}">
-  <figcaption>${esc(f.texto)}<br><span class="suave">${fechaBonita(f.fecha)} · ${esc(f.curso ? curso(f.curso)?.nombre : t("taller") + " " + f.taller)}</span></figcaption></figure>`).join("")}</div>`
+  <figcaption>${esc(f.texto)}<br><span class="suave">${fechaBonita(f.fecha)} · ${esc(f.titulo || (f.curso ? curso(f.curso)?.nombre : t("taller") + " " + f.taller))}</span></figcaption></figure>`).join("")}</div>`
   : `<p class="suave">${t("sinFotos")}</p>`;
 
 const ICONOS = {
@@ -69,7 +71,7 @@ const icono = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC
 /* Actualizaciones: noticias de ejemplo más las fotos aprobadas, de la más nueva a la más antigua */
 const actualizaciones = () => [
   ...datos.noticias.map(n => ({ id: n.id, img: n.img, fecha: n.fecha, titulo: bi(n.es, n.en), texto: bi(n.textoEs, n.textoEn) })),
-  ...datos.fotos.filter(f => f.aprobada).map(f => ({ id: f.id, img: f.src, fecha: f.fecha, titulo: f.curso ? curso(f.curso)?.nombre : t("taller") + " " + f.taller, texto: f.texto }))
+  ...datos.fotos.filter(f => f.aprobada).map(f => ({ id: f.id, img: f.src, fecha: f.fecha, titulo: f.titulo || (f.curso ? curso(f.curso)?.nombre : t("taller") + " " + f.taller), texto: f.texto }))
 ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
 const tarjetas = lista => `<div class="rejilla">${lista.map(a => {
@@ -126,11 +128,6 @@ const PAGINAS = {
     </div>`,
 
   comunidad: () => `<h1>${t("comunidad")}</h1>${muro()}`,
-
-  entrar: () => `<h1>${t("entrar")}</h1><div class="tarjeta"><p>${t("entrarTexto")}</p>
-    <label>${t("verComo")}<select id="rol"><option value="visitante">${t("visitante")}</option>
-    ${datos.cursos.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")}
-    <option value="admin">${t("admin")}</option></select></label></div>`,
 
   huerto: () => `
     <h1>${t("huerto")}</h1><p>${t("huertoIntro")}</p>
@@ -246,6 +243,20 @@ const PAGINAS = {
     ${datos.comentarios.map((c, i) => c.aprobado ? "" : `<div class="tarjeta"><p><strong>${esc(c.nombre)}</strong>: ${esc(c.texto)}</p>
       <button type="button" class="boton" data-accion="aprobarC" data-i="${i}">${t("aprobar")}</button>
       <button type="button" class="boton secundario" data-accion="rechazarC" data-i="${i}">${t("rechazar")}</button></div>`).join("") || `<p class="suave">${t("nadaComentarios")}</p>`}
+    <h2>${t("publicarFoto")}</h2>
+    <form class="tarjeta" data-form="publicar">
+      ${campo(t("elegirFoto"), `<input type="file" name="archivo" accept="image/*" required>`)}
+      ${campo(t("tituloFoto"), `<input name="titulo" maxlength="60" required>`)}
+      ${campo(t("descripcion"), `<input name="texto" maxlength="120">`)}
+      ${campo(t("fecha"), `<input type="date" name="fecha" value="${hoy()}" max="${hoy()}" required>`)}
+      <label class="casilla"><input type="checkbox" name="permiso" required><span>${t("permiso")}</span></label>
+      <button class="boton">${t("publicar")}</button>
+    </form>
+    <h2>${t("publicado")}</h2>
+    <div class="tabla"><table>${[
+      ...datos.comentarios.map((c, i) => c.aprobado ? [`${esc(c.nombre)}: ${esc(c.texto)}`, "rechazarC", i] : null),
+      ...datos.fotos.map((f, i) => f.aprobada ? [`${t("fotos")}: ${esc(f.titulo || f.texto || fechaBonita(f.fecha))}`, "rechazar", i] : null)
+    ].filter(Boolean).map(([texto, accion, i]) => `<tr><td>${texto}</td><td><button type="button" class="boton secundario" data-accion="${accion}" data-i="${i}">${t("borrar")}</button></td></tr>`).join("") || `<tr><td>${t("nadaPublicado")}</td></tr>`}</table></div>
     <h2>${t("etapas")}</h2>
     <div class="tarjeta">${datos.etapas.map((ok, i) => `<label class="casilla"><input type="checkbox" data-etapa="${i}" ${ok ? "checked" : ""}><span>${t("etapa" + i)}</span></label>`).join("")}</div>
     <h2>${t("agregarCurso")}</h2>
@@ -262,7 +273,7 @@ const PAGINAS = {
 
 /* ---------- Dibujar ---------- */
 function ruta() {
-  const h = location.hash.slice(1) || "inicio";
+  const h = location.hash.slice(1) || (PANEL ? "admin" : "inicio");
   if (h.startsWith("cama-")) return ["cama", h.slice(5)];
   return [Object.hasOwn(PAGINAS, h) && h !== "cama" ? h : "inicio"];
 }
@@ -273,14 +284,16 @@ function dibujar() {
   document.querySelectorAll("[data-idioma]").forEach(b => b.setAttribute("aria-pressed", b.dataset.idioma === idioma));
 
   const grupo = pagina === "cama" ? "huerto" : pagina;
-  const principal = [["inicio", "inicio", ["inicio"]], ["huerto", "nuestroHuerto", ["huerto", "galeria"]], ["avances", "crecimiento", ["avances"]],
-    ["comunidad", "comunidad", ["comunidad", "talleres"]], ["especies", "recursos", ["especies"]]];
-  $("#menu").innerHTML = principal.map(([h, k, g]) => `<a href="#${h}" ${g.includes(grupo) ? 'aria-current="page"' : ""}>${icono(h)}${t(k)}</a>`).join("");
-  if ($("#sesion")) $("#sesion").innerHTML = icono("persona") + esc(rol === "visitante" ? t("entrar") : rol === "admin" ? t("admin") : curso(rol)?.nombre);
-  const sub = principal.find(x => x[2].includes(grupo))?.[2] || [];
-  const extra = rol === "admin" ? [["admin", "administrar"]] : rol !== "visitante" ? [["cama-" + rol, "miCama"]] : [];
-  const enlaces = [...(sub.length > 1 ? sub.map(x => [x, x]) : []), ...extra];
-  $("#demo").innerHTML = `<span>${t("demoAviso")}</span>${enlaces.map(([h, k]) => `<a href="#${esc(h)}">${t(k)}</a>`).join("")}`;
+  const principal = PANEL
+    ? [["admin", "pendientesMenu", ["admin", "inicio"]], ["huerto", "camas", ["huerto"]], ["talleres", "talleres", ["talleres"]], ["especies", "especies", ["especies"]]]
+    : [["inicio", "inicio", ["inicio"]], ["huerto", "nuestroHuerto", ["huerto", "galeria"]], ["avances", "crecimiento", ["avances"]],
+      ["comunidad", "comunidad", ["comunidad", "talleres"]], ["especies", "recursos", ["especies"]]];
+  const iconos = { admin: "check", talleres: "equipo" };
+  $("#menu").innerHTML = principal.map(([h, k, g]) => `<a href="#${h}" ${g.includes(grupo) ? 'aria-current="page"' : ""}>${icono(iconos[h] || h)}${t(k)}</a>`).join("");
+  const sub = PANEL ? [] : principal.find(x => x[2].includes(grupo))?.[2] || [];
+  $("#demo").innerHTML = PANEL
+    ? `<span>${t("panelAviso")}</span><a href="index.html">${t("verPublica")}</a>`
+    : `<span>${t("demoAviso")}</span>${sub.length > 1 ? sub.map(x => `<a href="#${x}">${t(x)}</a>`).join("") : ""}`;
 
   $("#contenido").innerHTML = pagina === "inicio" ? PAGINAS.inicio() : `<div class="ancho pagina">${PAGINAS[pagina](id)}</div>`;
   $("#contenido").classList.toggle("entrando", pagina === "inicio" && !document.body.dataset.visto);
@@ -320,11 +333,6 @@ document.addEventListener("click", async ev => {
 
 document.addEventListener("change", ev => {
   if (ev.target.dataset.etapa) cambiar(() => datos.etapas[ev.target.dataset.etapa] = ev.target.checked);
-  if (ev.target.id === "rol") {
-    rol = ev.target.value; editando = null;
-    const destino = rol === "admin" ? "#admin" : rol === "visitante" ? "#inicio" : "#cama-" + rol;
-    if (location.hash === destino) dibujar(); else location.hash = destino;
-  }
 });
 
 document.addEventListener("submit", async ev => {
@@ -353,6 +361,10 @@ document.addEventListener("submit", async ev => {
     ok = cambiar(() => datos.comentarios.push({ nombre: v.nombre.trim(), texto: v.texto.trim(), fecha: hoy(), aprobado: false }));
     mensaje = "comentarioEnviado";
   }
+  if (tipo === "publicar") {
+    ok = cambiar(() => datos.fotos.push({ id: "f" + Date.now(), src, titulo: v.titulo.trim(), texto: v.texto, fecha: v.fecha, aprobada: true }));
+    mensaje = "fotoPublicada";
+  }
   if (tipo === "curso") ok = cambiar(() => datos.cursos.push({ id: String(Date.now()), nombre: v.nombre.trim(), cultivo: v.cultivo }));
   if (tipo === "especie") ok = cambiar(() => datos.especies.push({ ...v, id: "e" + Date.now() }));
   if (tipo === "taller") {
@@ -367,5 +379,7 @@ document.addEventListener("submit", async ev => {
   if (ok) { dibujar(); avisar(t(mensaje)); }
 });
 
+// Si se aprueba algo en el panel, la página abierta en otra pestaña se actualiza
+window.addEventListener("storage", () => { datos = cargarDatos(); dibujar(); });
 window.addEventListener("hashchange", () => { dibujar(); window.scrollTo(0, 0); });
 dibujar();
