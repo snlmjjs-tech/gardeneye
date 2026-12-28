@@ -271,7 +271,7 @@ function dibujar() {
   const principal = [["inicio", "inicio", ["inicio"]], ["huerto", "nuestroHuerto", ["huerto", "galeria"]], ["avances", "crecimiento", ["avances"]],
     ["comunidad", "comunidad", ["comunidad", "talleres"]], ["especies", "recursos", ["especies"]]];
   $("#menu").innerHTML = principal.map(([h, k, g]) => `<a href="#${h}" ${g.includes(grupo) ? 'aria-current="page"' : ""}>${icono(h)}${t(k)}</a>`).join("");
-  $("#sesion").innerHTML = icono("persona") + esc(rol === "visitante" ? t("entrar") : rol === "admin" ? t("admin") : curso(rol)?.nombre);
+  if ($("#sesion")) $("#sesion").innerHTML = icono("persona") + esc(rol === "visitante" ? t("entrar") : rol === "admin" ? t("admin") : curso(rol)?.nombre);
   const sub = principal.find(x => x[2].includes(grupo))?.[2] || [];
   const extra = rol === "admin" ? [["admin", "administrar"]] : rol !== "visitante" ? [["cama-" + rol, "miCama"]] : [];
   const enlaces = [...(sub.length > 1 ? sub.map(x => [x, x]) : []), ...extra];
