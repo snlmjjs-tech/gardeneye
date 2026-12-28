@@ -7,6 +7,8 @@ const INICIAL = {
     { id: "3", nombre: "3° Medio C", cultivo: "acelga" }
   ],
   registros: [],
+  envivo: "",
+  videos: [],
   etapas: [false, false, false, false],
   noticias: [
     { id: "n1", img: "img/brotes.webp", fecha: "2026-12-28", es: "Primeros brotes 🌱", en: "First sprouts 🌱", textoEs: "¡Nuestras lechugas ya comenzaron a crecer!", textoEn: "Our lettuces have started to grow!" },

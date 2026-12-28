@@ -1,5 +1,11 @@
 /* Todos los textos fijos de la página. Cada línea: clave: ["español", "inglés"] */
 const TEXTOS = {
+  verEnVivo: ["Ver huerto en vivo", "Watch the garden live"], envivo: ["En vivo y videos", "Live and videos"],
+  ahora: ["Transmitiendo ahora", "Streaming now"], sinDirecto: ["No hay una transmisión en vivo en este momento.", "There is no live stream right now."],
+  videos: ["Videos del huerto", "Garden videos"], video: ["Video", "Video"], sinVideos: ["Todavía no hay videos.", "No videos yet."],
+  directo: ["Transmisión en vivo", "Live stream"], directoActivo: ["Hay una transmisión publicada.", "A live stream is published."],
+  enlaceYoutube: ["Enlace de YouTube", "YouTube link"], terminar: ["Terminar transmisión", "End stream"],
+  agregarVideo: ["Agregar un video", "Add a video"], enlaceMalo: ["Ese enlace no es de un video de YouTube.", "That is not a YouTube video link."],
   equipoGE: ["Equipo GardenEye", "GardenEye team"], responder: ["Responder comentarios", "Reply to comments"],
   tuRespuesta: ["Respuesta (déjala vacía para quitarla)", "Reply (leave empty to remove it)"],
   guardarRespuesta: ["Publicar respuesta", "Post reply"], respuestaGuardada: ["Respuesta guardada.", "Reply saved."],

@@ -72,9 +72,16 @@ const ICONOS = {
   reciclar: '<path d="M8 7l3-4 4 6M15 9l-1-4M15 9l4-1M18 12l3 5-3 3h-5M13 20l3-3M13 20l3 3M8 20H5l-2-4 3-5M6 11l-4 1M6 11l1 4"/>',
   check: '<path d="M4 12.500l5 5L20 6.500"/>',
   flecha: '<path d="M4 12h16M13 5l7 7-7 7"/>',
+  video: '<path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/>',
   corazon: '<path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20z"/>'
 };
 const icono = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`;
+
+/* Videos de YouTube: de cualquier forma de enlace saca el código de 11 letras */
+const idYoutube = url => String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|live\/|shorts\/|embed\/))([\w-]{11})(?![\w-])/)?.[1] || "";
+const reproductor = (id, titulo) => `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${esc(id)}" title="${esc(titulo)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+const firmaVideos = () => JSON.stringify([datos.envivo, datos.videos, idioma]);
+let videosDibujados = "";
 
 /* Actualizaciones: noticias de ejemplo más las fotos aprobadas, de la más nueva a la más antigua */
 const actualizaciones = () => [
@@ -126,7 +133,7 @@ const PAGINAS = {
         <h1>Garden <span>Eye</span></h1>
         <p class="cinta">${t("subtitulo")}</p>
         <p class="entrada">${t("portadaTexto")}</p>
-        <p class="botones"><a class="boton sol" href="#huerto">${t("verHuerto")} ${icono("flecha")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
+        <p class="botones"><a class="boton sol" href="#envivo">${icono("video")} ${t("verEnVivo")}</a> <a class="boton borde" href="#huerto">${t("verHuerto")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
       </div>
       <img class="portada-foto" src="img/portada.webp" alt="">
     </div></section>
@@ -141,6 +148,14 @@ const PAGINAS = {
       <section class="relato"><h2>${t("objetivo")}</h2><p class="grande">${t("objetivoTexto")}</p><p>${t("intro")}</p><h2>${t("equipo")}</h2><p>${t("equipoTexto")}</p></section>
       ${muro(3)}
     </div>`,
+
+  envivo: () => {
+    const videos = [...(datos.videos || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    return `<h1>${t("envivo")}</h1>
+    ${datos.envivo ? `<p><span class="etiqueta ahora">${t("ahora")}</span></p><div class="directo">${reproductor(datos.envivo, t("envivo"))}</div>` : `<p class="tarjeta">${t("sinDirecto")}</p>`}
+    <h2>${t("videos")}</h2>
+    ${videos.length ? `<div class="rejilla">${videos.map(v => `<article class="tarjeta">${reproductor(v.video, v.titulo)}<h3>${esc(v.titulo)}</h3><p class="suave">${fechaBonita(v.fecha)}</p></article>`).join("")}</div>` : `<p class="suave">${t("sinVideos")}</p>`}`;
+  },
 
   comunidad: () => `<h1>${t("comunidad")}</h1>${muro()}`,
 
@@ -267,6 +282,21 @@ const PAGINAS = {
         ${campo(t("tuRespuesta"), `<textarea name="respuesta" maxlength="300">${esc(c.respuesta)}</textarea>`)}
         <button class="boton">${t("guardarRespuesta")}</button>
       </form>`).join("") || `<p class="suave">${t("sinComentarios")}</p>`}
+    <h2>${t("directo")}</h2>
+    <form class="tarjeta" data-form="directo">
+      <p style="margin:0">${t(datos.envivo ? "directoActivo" : "sinDirecto")}</p>
+      ${campo(t("enlaceYoutube"), `<input type="url" name="enlace" value="${datos.envivo ? "https://youtu.be/" + esc(datos.envivo) : ""}" placeholder="https://youtu.be/…">`)}
+      <button class="boton">${t("guardar")}</button>
+      ${datos.envivo ? `<button type="button" class="boton secundario" data-accion="terminar">${t("terminar")}</button>` : ""}
+    </form>
+    <h2>${t("agregarVideo")}</h2>
+    <form class="tarjeta" data-form="video">
+      ${campo(t("enlaceYoutube"), `<input type="url" name="enlace" placeholder="https://youtu.be/…" required>`)}
+      ${campo(t("tituloFoto"), `<input name="titulo" maxlength="80" required>`)}
+      ${campo(t("fecha"), `<input type="date" name="fecha" value="${hoy()}" max="${hoy()}" required>`)}
+      <label class="casilla"><input type="checkbox" name="permisoVideo" required><span>${t("permiso")}</span></label>
+      <button class="boton">${t("publicar")}</button>
+    </form>
     <h2>${t("publicarFoto")}</h2>
     <form class="tarjeta" data-form="publicar">
       ${campo(t("elegirFoto"), `<input type="file" name="archivo" accept="image/*" required>`)}
@@ -280,6 +310,7 @@ const PAGINAS = {
     <div class="tabla"><table>${[
       ...datos.comentarios.filter(c => c.aprobado).map(c => [`${esc(c.nombre)}: ${esc(c.texto)}`, "rechazarC", c.id]),
       ...datos.fotos.filter(f => f.aprobada).map(f => [`${t("fotos")}: ${esc(f.titulo || f.texto || fechaBonita(f.fecha))}`, "rechazar", f.id]),
+      ...(datos.videos || []).map(v => [`${t("video")}: ${esc(v.titulo)}`, "borrarV", v.id]),
       ...datos.noticias.map(n => [`${t("ejemplo")}: ${esc(bi(n.es, n.en))}`, "borrarN", n.id]),
       ...datos.cursos.map(c => [`${t("curso")}: ${esc(c.nombre)}`, "borrarCurso", c.id])
     ].map(([texto, accion, id]) => `<tr><td>${texto}</td><td><button type="button" class="boton secundario" data-accion="${accion}" data-id="${esc(id)}">${t("borrar")}</button></td></tr>`).join("") || `<tr><td>${t("nadaPublicado")}</td></tr>`}</table></div>
@@ -317,13 +348,14 @@ function ruta() {
 
 function dibujar() {
   const [pagina, id] = ruta();
+  videosDibujados = pagina === "envivo" ? firmaVideos() : "";
   document.documentElement.lang = idioma;
   document.querySelectorAll("[data-idioma]").forEach(b => b.setAttribute("aria-pressed", b.dataset.idioma === idioma));
 
   const grupo = pagina === "cama" ? "huerto" : pagina;
   const principal = PANEL
     ? [["admin", "pendientesMenu", ["admin", "inicio"]], ["huerto", "camas", ["huerto"]], ["talleres", "talleres", ["talleres"]], ["especies", "especies", ["especies"]]]
-    : [["inicio", "inicio", ["inicio"]], ["huerto", "nuestroHuerto", ["huerto", "galeria"]], ["avances", "crecimiento", ["avances"]],
+    : [["inicio", "inicio", ["inicio"]], ["huerto", "nuestroHuerto", ["huerto", "galeria", "envivo"]], ["avances", "crecimiento", ["avances"]],
       ["comunidad", "comunidad", ["comunidad", "talleres"]], ["especies", "recursos", ["especies"]]];
   const iconos = { admin: "check", talleres: "equipo" };
   $("#menu").innerHTML = principal.map(([h, k, g]) => `<a href="#${h}" ${g.includes(grupo) ? 'aria-current="page"' : ""}>${icono(iconos[h] || h)}${t(k)}</a>`).join("");
@@ -346,6 +378,7 @@ function dibujar() {
 
 const firmaForm = f => [f.dataset.form, f.dataset.curso, f.dataset.n, f.dataset.id].join("|");
 function refrescar() {
+  if (ruta()[0] === "envivo" && !PANEL && !sinConexion && videosDibujados === firmaVideos()) return;
   const escritos = [...document.querySelectorAll("form[data-sucio]")];
   const foco = document.activeElement;
   dibujar();
@@ -388,6 +421,7 @@ document.addEventListener("click", async ev => {
     try { localStorage.setItem("gardeneye-gustas", JSON.stringify(gustas)); } catch (e) { }
     dibujar();
   }
+  if (accion === "terminar") intentar(guardarSitio(d => d.envivo = ""));
   if (accion === "salir") firebase.auth().signOut();
   if (accion === "reintentar") comprobarAdmin();
   if (accion === "aprobar") intentar(actualizar("fotos", id, { aprobada: true }));
@@ -396,7 +430,7 @@ document.addEventListener("click", async ev => {
     try { await navigator.clipboard.writeText(JSON.stringify(datos)); avisar(t("copiado")); }
     catch (e) { avisar(t("noCopiado")); }
   }
-  if (["rechazar", "rechazarC", "borrarN", "borrarCurso", "borrarR"].includes(accion)) {
+  if (["rechazar", "rechazarC", "borrarN", "borrarCurso", "borrarR", "borrarV"].includes(accion)) {
     // Borrar pide un segundo toque para confirmar
     if (!boton.dataset.seguro) { boton.dataset.seguro = "1"; boton.textContent = t("confirmar"); return; }
     const sin = lista => intentar(guardarSitio(d => d[lista] = d[lista].filter(x => x.id !== id)));
@@ -405,6 +439,7 @@ document.addEventListener("click", async ev => {
     if (accion === "borrarN") sin("noticias");
     if (accion === "borrarCurso") sin("cursos");
     if (accion === "borrarR") sin("registros");
+    if (accion === "borrarV") sin("videos");
   }
 });
 
@@ -456,6 +491,14 @@ document.addEventListener("submit", async ev => {
     tarea = actualizar("comentarios", f.dataset.id, { respuesta: v.respuesta.trim() });
     mensaje = "respuestaGuardada";
   }
+  if (tipo === "directo" || tipo === "video") {
+    const video = idYoutube(v.enlace);
+    if (!video && !(tipo === "directo" && !v.enlace)) { if (boton) boton.disabled = false; return avisar(t("enlaceMalo")); }
+    tarea = guardarSitio(d => {
+      if (tipo === "directo") d.envivo = video;
+      else d.videos = [...(d.videos || []), { id, video, titulo: v.titulo.trim(), fecha: v.fecha }];
+    });
+  }
   if (tipo === "curso") { const nuevo = leerCultivo(v); tarea = guardarSitio(d => d.cursos.push({ id, nombre: v.nombre.trim(), ...nuevo })); }
   if (tipo === "cultivo") {
     const nuevo = leerCultivo(v);
@@ -472,7 +515,7 @@ document.addEventListener("submit", async ev => {
   if (boton) boton.disabled = false;
   if (!ok) return;
   delete f.dataset.sucio;
-  if (f.isConnected && tipo !== "cultivo") f.reset();
+  if (f.isConnected && tipo !== "cultivo" && tipo !== "directo") f.reset();
   if (tipo === "taller") editando = null;
   dibujar();
   avisar(t(mensaje));

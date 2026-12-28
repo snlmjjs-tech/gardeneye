@@ -181,3 +181,15 @@ footer { background: #fff; border-top: 8px solid var(--hoja); padding: 2rem 0; f
 code { overflow-wrap: anywhere; }
 .comentario.respuesta { margin-left: 2rem; background: var(--verde-claro); }
 .respuesta .avatar { background: var(--bosque); color: #fff; }
+.video { display: block; width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; background: #000; }
+.directo { max-width: 1100px; margin-bottom: 2rem; }
+.etiqueta.ahora { background: var(--tomate); color: #fff; font-weight: 800; }
+
+/* Encabezado a todo el ancho, con los logos grandes */
+.barra { max-width: none; padding-left: clamp(.6rem, 1.5vw, 1.8rem); padding-right: clamp(.6rem, 1.5vw, 1.8rem); }
+.logo { height: 72px; }
+.insignia { height: 62px; }
+.marca strong { font-size: clamp(1.25rem, 2vw, 2.1rem); }
+@media (max-width: 420px) { .logo { height: 60px; } .insignia { height: 52px; } .marca { gap: .4rem; } }
+@media (min-width: 1100px) { .logo { height: 80px; } .insignia { height: 70px; } .marca strong { font-size: 1.4rem; } nav a { padding: .6rem .6rem; font-size: .88rem; } }
+@media (min-width: 1500px) { .logo { height: 112px; } .insignia { height: 96px; } .marca { gap: 1rem; } .marca strong { font-size: 2.1rem; } .marca small { font-size: .9rem; } nav a { padding: .65rem 1rem; font-size: .95rem; } }
