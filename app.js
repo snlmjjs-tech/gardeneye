@@ -1,9 +1,12 @@
 /* Lógica de la página */
-let datos = cargarDatos();
-let idioma = "es";
 // gestion.html es el panel de gestión; index.html es la página pública
 const PANEL = document.body.dataset.panel === "gestion";
 const rol = PANEL ? "admin" : "visitante";
+let datos = { ...datosIniciales(), comentarios: [], fotos: [] };
+let gustas = {};                 // los "me gusta" se recuerdan solo en cada equipo
+try { gustas = JSON.parse(localStorage.getItem("gardeneye-gustas")) || {}; } catch (e) { }
+let usuario = null, esAdmin = false, comprobando = PANEL, sinConexion = false, bajas = [];
+let idioma = "es";
 let editando = null;             // número del taller que se está editando
 try { idioma = localStorage.getItem("gardeneye-idioma") || "es"; } catch (e) { }
 
@@ -25,25 +28,24 @@ function avisar(texto) {
   reloj = setTimeout(() => $("#aviso").textContent = "", 4000);
 }
 
-/* Aplica un cambio, lo guarda y, si no cabe, lo deshace */
-function cambiar(fn) {
-  const antes = JSON.stringify(datos);
-  fn();
-  if (guardarDatos(datos)) return true;
-  datos = JSON.parse(antes);
-  avisar(t("sinEspacio"));
-  return false;
+/* Guarda en Firebase y avisa si no se pudo */
+async function intentar(promesa) {
+  try { await promesa; return true; }
+  catch (e) { console.warn(e); avisar(t("noGuardado")); return false; }
 }
 
-/* Reduce la foto a un máximo de 1000 píxeles antes de guardarla */
+/* Reduce la foto para que quepa en la base de datos (menos de 1 MB) */
 async function reducirFoto(archivo) {
   const img = await createImageBitmap(archivo);
-  const escala = Math.min(1, 1000 / Math.max(img.width, img.height));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.round(img.width * escala);
-  lienzo.height = Math.round(img.height * escala);
-  lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
-  return lienzo.toDataURL("image/jpeg", 0.75);
+  for (let lado = 900; ; lado = Math.round(lado * 0.8)) {
+    const escala = Math.min(1, lado / Math.max(img.width, img.height));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.round(img.width * escala);
+    lienzo.height = Math.round(img.height * escala);
+    lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    const foto = lienzo.toDataURL("image/jpeg", 0.7);
+    if (foto.length < 700000 || lado < 300) return foto;
+  }
 }
 
 const galeria = fotos => fotos.length ? `<div class="rejilla">${fotos.map(f => `
@@ -75,10 +77,10 @@ const actualizaciones = () => [
 ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
 const tarjetas = lista => `<div class="rejilla">${lista.map(a => {
-  const mio = datos.gustas[a.id];
+  const mio = gustas[a.id];
   return `<article class="noticia"><img src="${esc(a.img)}" alt="${esc(a.titulo)}">
     <div><span class="fecha">${fechaBonita(a.fecha)}</span><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p>
-    <button type="button" class="gusta" data-accion="gusta" data-id="${esc(a.id)}" aria-pressed="${!!mio}" aria-label="${t("meGusta")}">${icono("corazon")} ${mio ? 1 : 0}</button>
+    <button type="button" class="gusta" data-accion="gusta" data-id="${esc(a.id)}" aria-pressed="${!!mio}" aria-label="${t("meGusta")}">${icono("corazon")} ${t("meGusta")}</button>
     <a class="gusta" href="#comunidad">${icono("comunidad")} ${t("comentar")}</a></div></article>`;
 }).join("")}</div>`;
 
@@ -119,7 +121,7 @@ const PAGINAS = {
     <section class="ancho bloque">
       <div class="titulo"><h2>${t("actualizaciones")}</h2><a href="#galeria">${t("verTodas")} ${icono("flecha")}</a></div>
       <div class="destacadas">${tarjetas(actualizaciones().slice(0, 3))}</div>
-      <p class="suave">${t("ilustrativa")}</p>
+      ${datos.noticias.length ? `<p class="suave">${t("ilustrativa")}</p>` : ""}
     </section>
     ${progreso()}
     <div class="ancho bloque dos">
@@ -141,8 +143,7 @@ const PAGINAS = {
     if (!c) return PAGINAS.huerto();
     const puede = rol === "admin" || rol === c.id;
     const regs = datos.registros.filter(r => r.curso === id).sort((a, b) => b.fecha.localeCompare(a.fecha));
-    const misPendientes = datos.fotos.filter(f => f.curso === id && !f.aprobada);
-    return `
+        return `
     <h1>${t("cama")} ${datos.cursos.indexOf(c) + 1} · ${esc(c.nombre)}</h1>
     <p>${t("cultivo")}: <a href="#especies">${esc(nombreCultivo(c)) || "—"}</a></p>
     ${puede ? `<div class="rejilla">
@@ -161,18 +162,18 @@ const PAGINAS = {
           ${campo(t("fecha"), `<input type="date" name="fecha" value="${hoy()}" max="${hoy()}" required>`)}
           ${campo(t("descripcion"), `<input name="texto" maxlength="120">`)}
           <label class="casilla"><input type="checkbox" name="permiso" required><span>${t("permiso")}</span></label>
-          <button class="boton">${t("enviarFoto")}</button>
+          <button class="boton">${t("publicar")}</button>
         </form>
-        ${misPendientes.length ? `<p class="etiqueta pendiente">${t("esperando")}: ${misPendientes.length}</p>` : ""}
+        
       </section></div>` : `<p class="tarjeta">${t("soloLectura")}</p>`}
     <h2>${t("registros")}</h2>
-    ${regs.length ? `<div class="tabla"><table><tr><th>${t("fecha")}</th><th>${t("tipo")}</th><th>${t("nota")}</th></tr>${regs.map(r => `
-      <tr><td>${fechaBonita(r.fecha)}</td><td>${t(r.tipo)}${r.tipo === "cosecha" ? ` · ${esc(r.cantidad)} ${t(r.unidad)}` : ""}</td><td>${esc(r.nota)}</td></tr>`).join("")}</table></div>`
+    ${regs.length ? `<div class="tabla"><table><tr><th>${t("fecha")}</th><th>${t("tipo")}</th><th>${t("nota")}</th>${puede ? "<th></th>" : ""}</tr>${regs.map(r => `
+      <tr><td>${fechaBonita(r.fecha)}</td><td>${t(r.tipo)}${r.tipo === "cosecha" ? ` · ${esc(r.cantidad)} ${t(r.unidad)}` : ""}</td><td>${esc(r.nota)}</td>${puede ? `<td><button type="button" class="boton secundario" data-accion="borrarR" data-id="${esc(r.id)}">${t("borrar")}</button></td>` : ""}</tr>`).join("")}</table></div>`
       : `<p class="suave">${t("sinRegistros")}</p>`}
     <h2>${t("fotos")}</h2>${galeria(datos.fotos.filter(f => f.curso === id && f.aprobada))}`;
   },
 
-  galeria: () => `<h1>${t("galeria")}</h1>${tarjetas(actualizaciones())}<p class="suave">${t("ilustrativa")}</p>`,
+  galeria: () => `<h1>${t("galeria")}</h1>${tarjetas(actualizaciones())}${datos.noticias.length ? `<p class="suave">${t("ilustrativa")}</p>` : ""}`,
 
   especies: () => `
     <h1>${t("especies")}</h1><p>${t("especiesIntro")}</p>
@@ -230,19 +231,19 @@ const PAGINAS = {
 
   admin: () => {
     if (rol !== "admin") return PAGINAS.inicio();
-    const pend = datos.fotos.map((f, i) => ({ f, i })).filter(x => !x.f.aprobada);
+    const pend = datos.fotos.filter(f => !f.aprobada);
     return `<h1>${t("administrar")}</h1>
     <h2>${t("pendientes")}</h2>
-    ${pend.length ? `<div class="rejilla">${pend.map(({ f, i }) => `
+    ${pend.length ? `<div class="rejilla">${pend.map(f => `
       <div class="tarjeta"><img class="foto" src="${esc(f.src)}" alt="${esc(f.texto)}">
       <p>${esc(f.texto)}<br><span class="suave">${esc(curso(f.curso)?.nombre)} · ${fechaBonita(f.fecha)}</span></p>
-      <button type="button" class="boton" data-accion="aprobar" data-i="${i}">${t("aprobar")}</button>
-      <button type="button" class="boton secundario" data-accion="rechazar" data-i="${i}">${t("rechazar")}</button></div>`).join("")}</div>`
+      <button type="button" class="boton" data-accion="aprobar" data-id="${esc(f.id)}">${t("aprobar")}</button>
+      <button type="button" class="boton secundario" data-accion="rechazar" data-id="${esc(f.id)}">${t("rechazar")}</button></div>`).join("")}</div>`
       : `<p class="suave">${t("nadaPendiente")}</p>`}
     <h2>${t("comentariosPendientes")}</h2>
-    ${datos.comentarios.map((c, i) => c.aprobado ? "" : `<div class="tarjeta"><p><strong>${esc(c.nombre)}</strong>: ${esc(c.texto)}</p>
-      <button type="button" class="boton" data-accion="aprobarC" data-i="${i}">${t("aprobar")}</button>
-      <button type="button" class="boton secundario" data-accion="rechazarC" data-i="${i}">${t("rechazar")}</button></div>`).join("") || `<p class="suave">${t("nadaComentarios")}</p>`}
+    ${datos.comentarios.map(c => c.aprobado ? "" : `<div class="tarjeta"><p><strong>${esc(c.nombre)}</strong>: ${esc(c.texto)}</p>
+      <button type="button" class="boton" data-accion="aprobarC" data-id="${esc(c.id)}">${t("aprobar")}</button>
+      <button type="button" class="boton secundario" data-accion="rechazarC" data-id="${esc(c.id)}">${t("rechazar")}</button></div>`).join("") || `<p class="suave">${t("nadaComentarios")}</p>`}
     <h2>${t("publicarFoto")}</h2>
     <form class="tarjeta" data-form="publicar">
       ${campo(t("elegirFoto"), `<input type="file" name="archivo" accept="image/*" required>`)}
@@ -254,9 +255,11 @@ const PAGINAS = {
     </form>
     <h2>${t("publicado")}</h2>
     <div class="tabla"><table>${[
-      ...datos.comentarios.map((c, i) => c.aprobado ? [`${esc(c.nombre)}: ${esc(c.texto)}`, "rechazarC", i] : null),
-      ...datos.fotos.map((f, i) => f.aprobada ? [`${t("fotos")}: ${esc(f.titulo || f.texto || fechaBonita(f.fecha))}`, "rechazar", i] : null)
-    ].filter(Boolean).map(([texto, accion, i]) => `<tr><td>${texto}</td><td><button type="button" class="boton secundario" data-accion="${accion}" data-i="${i}">${t("borrar")}</button></td></tr>`).join("") || `<tr><td>${t("nadaPublicado")}</td></tr>`}</table></div>
+      ...datos.comentarios.filter(c => c.aprobado).map(c => [`${esc(c.nombre)}: ${esc(c.texto)}`, "rechazarC", c.id]),
+      ...datos.fotos.filter(f => f.aprobada).map(f => [`${t("fotos")}: ${esc(f.titulo || f.texto || fechaBonita(f.fecha))}`, "rechazar", f.id]),
+      ...datos.noticias.map(n => [`${t("ejemplo")}: ${esc(bi(n.es, n.en))}`, "borrarN", n.id]),
+      ...datos.cursos.map(c => [`${t("curso")}: ${esc(c.nombre)}`, "borrarCurso", c.id])
+    ].map(([texto, accion, id]) => `<tr><td>${texto}</td><td><button type="button" class="boton secundario" data-accion="${accion}" data-id="${esc(id)}">${t("borrar")}</button></td></tr>`).join("") || `<tr><td>${t("nadaPublicado")}</td></tr>`}</table></div>
     <h2>${t("etapas")}</h2>
     <div class="tarjeta">${datos.etapas.map((ok, i) => `<label class="casilla"><input type="checkbox" data-etapa="${i}" ${ok ? "checked" : ""}><span>${t("etapa" + i)}</span></label>`).join("")}</div>
     <h2>${t("agregarCurso")}</h2>
@@ -266,10 +269,21 @@ const PAGINAS = {
       <button class="boton">${t("guardar")}</button>
     </form>
     <h2>${t("respaldo")}</h2><p>${t("respaldoTexto")}</p>
-    <p><button type="button" class="boton" data-accion="copiar">${t("copiar")}</button>
-    <button type="button" class="boton secundario" data-accion="reiniciar">${t("reiniciar")}</button></p>`;
+    <p><button type="button" class="boton" data-accion="copiar">${t("copiar")}</button></p>`;
   }
 };
+
+/* Pantalla de entrada del panel */
+function acceso() {
+  if (comprobando) return `<div class="ancho pagina acceso"><p>${t("comprobando")}</p></div>`;
+  if (usuario) return `<div class="ancho pagina acceso"><div class="tarjeta"><h2>${t("sinPermiso")}</h2><p>${t("sinPermisoTexto")}</p>
+    <p><strong>UID:</strong> <code>${esc(usuario.uid)}</code></p>
+    <p><button type="button" class="boton" data-accion="reintentar">${t("reintentar")}</button> <button type="button" class="boton secundario" data-accion="salir">${t("salir")}</button></p></div></div>`;
+  return `<div class="ancho pagina acceso"><form class="tarjeta" data-form="acceso"><h2>${t("entrar")}</h2>
+    ${campo(t("correo"), `<input type="email" name="correo" autocomplete="username" required>`)}
+    ${campo(t("clave"), `<input type="password" name="clave" autocomplete="current-password" required>`)}
+    <button class="boton">${t("entrar")}</button></form></div>`;
+}
 
 /* ---------- Dibujar ---------- */
 function ruta() {
@@ -291,11 +305,13 @@ function dibujar() {
   const iconos = { admin: "check", talleres: "equipo" };
   $("#menu").innerHTML = principal.map(([h, k, g]) => `<a href="#${h}" ${g.includes(grupo) ? 'aria-current="page"' : ""}>${icono(iconos[h] || h)}${t(k)}</a>`).join("");
   const sub = PANEL ? [] : principal.find(x => x[2].includes(grupo))?.[2] || [];
-  $("#demo").innerHTML = PANEL
-    ? `<span>${t("panelAviso")}</span><a href="index.html">${t("verPublica")}</a>`
-    : `<span>${t("demoAviso")}</span>${sub.length > 1 ? sub.map(x => `<a href="#${x}">${t(x)}</a>`).join("") : ""}`;
+  $("#demo").innerHTML = (sinConexion ? `<span>${t("sinBase")}</span>` : "") + (PANEL
+    ? `${esAdmin ? `<span>${esc(usuario.email)}</span><button type="button" data-accion="salir">${t("salir")}</button>` : ""}<a href="index.html">${t("verPublica")}</a>`
+    : sub.length > 1 ? sub.map(x => `<a href="#${x}">${t(x)}</a>`).join("") : "");
+  $("#demo").hidden = !$("#demo").innerHTML;
+  $("#menu").hidden = PANEL && !esAdmin;
 
-  $("#contenido").innerHTML = pagina === "inicio" ? PAGINAS.inicio() : `<div class="ancho pagina">${PAGINAS[pagina](id)}</div>`;
+  $("#contenido").innerHTML = PANEL && !esAdmin ? acceso() : pagina === "inicio" ? PAGINAS.inicio() : `<div class="ancho pagina">${PAGINAS[pagina](id)}</div>`;
   $("#contenido").classList.toggle("entrando", pagina === "inicio" && !document.body.dataset.visto);
   document.body.dataset.visto = "1";
 
@@ -303,6 +319,34 @@ function dibujar() {
     <div class="logos">${[t("muni"), "Youth Climate Action Fund 2026", "Bloomberg Philanthropies"].map(n =>
       `<div class="logo-pendiente"><span>${n}<br><small>(${t("logoPendiente")})</small></span></div>`).join("")}</div>
     <p>${t("patrocina")} · Instituto Comercial Alberto Valenzuela Llanos, San Fernando, Chile</p></div>`;
+}
+
+const firmaForm = f => [f.dataset.form, f.dataset.curso, f.dataset.n].join("|");
+function refrescar() {
+  const escritos = [...document.querySelectorAll("form[data-sucio]")];
+  const foco = document.activeElement;
+  dibujar();
+  escritos.forEach(viejo => {
+    const nuevo = [...document.querySelectorAll("form[data-form]")].find(f => firmaForm(f) === firmaForm(viejo));
+    if (nuevo) nuevo.replaceWith(viejo);
+  });
+  if (foco && foco.isConnected) foco.focus();
+}
+document.addEventListener("input", ev => { const f = ev.target.closest("form"); if (f) f.dataset.sucio = "1"; });
+
+function recibir(parte) {
+  Object.assign(datos, parte);
+  refrescar();
+}
+function conectar() {
+  bajas.forEach(baja => baja());
+  bajas = escuchar(esAdmin, recibir, e => { console.warn(e); sinConexion = true; refrescar(); });
+}
+async function comprobarAdmin() {
+  try { esAdmin = !!usuario && (await db.collection("admins").doc(usuario.uid).get()).exists; }
+  catch (e) { console.warn(e); esAdmin = false; }
+  comprobando = false; sinConexion = false;
+  conectar(); dibujar();
 }
 
 /* ---------- Acciones ---------- */
@@ -314,25 +358,36 @@ document.addEventListener("click", async ev => {
     try { localStorage.setItem("gardeneye-idioma", idioma); } catch (e) { }
     return dibujar();
   }
-  const { accion, i, n, id } = boton.dataset;
-  if (accion === "gusta") { cambiar(() => datos.gustas[id] = !datos.gustas[id]); dibujar(); }
-  if (accion === "aprobarC") { cambiar(() => datos.comentarios[i].aprobado = true); dibujar(); }
-  if (accion === "rechazarC") { cambiar(() => datos.comentarios.splice(i, 1)); dibujar(); }
+  const { accion, n, id } = boton.dataset;
   if (accion === "editar") { editando = Number(n); dibujar(); }
-  if (accion === "aprobar") { cambiar(() => datos.fotos[i].aprobada = true); dibujar(); }
-  if (accion === "rechazar") { cambiar(() => datos.fotos.splice(i, 1)); dibujar(); }
+  if (accion === "gusta") {
+    gustas[id] = !gustas[id];
+    try { localStorage.setItem("gardeneye-gustas", JSON.stringify(gustas)); } catch (e) { }
+    dibujar();
+  }
+  if (accion === "salir") firebase.auth().signOut();
+  if (accion === "reintentar") comprobarAdmin();
+  if (accion === "aprobar") intentar(actualizar("fotos", id, { aprobada: true }));
+  if (accion === "aprobarC") intentar(actualizar("comentarios", id, { aprobado: true }));
   if (accion === "copiar") {
     try { await navigator.clipboard.writeText(JSON.stringify(datos)); avisar(t("copiado")); }
     catch (e) { avisar(t("noCopiado")); }
   }
-  if (accion === "reiniciar") {
+  if (["rechazar", "rechazarC", "borrarN", "borrarCurso", "borrarR"].includes(accion)) {
+    // Borrar pide un segundo toque para confirmar
     if (!boton.dataset.seguro) { boton.dataset.seguro = "1"; boton.textContent = t("confirmar"); return; }
-    borrarDatos(); datos = copiaEjemplo(); dibujar();
+    const sin = lista => intentar(guardarSitio(d => d[lista] = d[lista].filter(x => x.id !== id)));
+    if (accion === "rechazar") intentar(eliminar("fotos", id));
+    if (accion === "rechazarC") intentar(eliminar("comentarios", id));
+    if (accion === "borrarN") sin("noticias");
+    if (accion === "borrarCurso") sin("cursos");
+    if (accion === "borrarR") sin("registros");
   }
 });
 
 document.addEventListener("change", ev => {
-  if (ev.target.dataset.etapa) cambiar(() => datos.etapas[ev.target.dataset.etapa] = ev.target.checked);
+  const i = ev.target.dataset.etapa;
+  if (i !== undefined) intentar(guardarSitio(d => d.etapas[i] = ev.target.checked));
 });
 
 document.addEventListener("submit", async ev => {
@@ -342,44 +397,58 @@ document.addEventListener("submit", async ev => {
   const v = Object.fromEntries(new FormData(f));
   const archivo = f.elements.archivo?.files[0];
 
+  if (tipo === "acceso") {
+    try { await firebase.auth().signInWithEmailAndPassword(v.correo, v.clave); }
+    catch (e) { console.warn(e); avisar(t("accesoError")); }
+    return;
+  }
+
   let src = null;
   if (archivo) {
     if (!f.elements.permiso.checked) return avisar(t("permiso"));
     try { src = await reducirFoto(archivo); } catch (e) { return avisar(t("fotoError")); }
   }
 
-  let ok = false, mensaje = "guardado";
+  const boton = f.querySelector("button:not([type])");
+  if (boton) boton.disabled = true;   // evita enviar dos veces
+  const id = Date.now().toString(36);
+  let tarea, mensaje = "guardado";
   if (tipo === "registro") {
-    if (v.tipo === "cosecha" && !(Number(v.cantidad) > 0)) return avisar(t("faltaCantidad"));
-    ok = cambiar(() => datos.registros.push({ ...v, curso: f.dataset.curso }));
+    if (v.tipo === "cosecha" && !(Number(v.cantidad) > 0)) { boton.disabled = false; return avisar(t("faltaCantidad")); }
+    tarea = guardarSitio(d => d.registros.push({ ...v, id, curso: f.dataset.curso }));
   }
   if (tipo === "foto") {
-    ok = cambiar(() => datos.fotos.push({ id: "f" + Date.now(), src, curso: f.dataset.curso, fecha: v.fecha, texto: v.texto, aprobada: false }));
-    mensaje = "fotoEnviada";
-  }
-  if (tipo === "comentario") {
-    ok = cambiar(() => datos.comentarios.push({ nombre: v.nombre.trim(), texto: v.texto.trim(), fecha: hoy(), aprobado: false }));
-    mensaje = "comentarioEnviado";
-  }
-  if (tipo === "publicar") {
-    ok = cambiar(() => datos.fotos.push({ id: "f" + Date.now(), src, titulo: v.titulo.trim(), texto: v.texto, fecha: v.fecha, aprobada: true }));
+    tarea = agregar("fotos", { src, curso: f.dataset.curso, fecha: v.fecha, texto: v.texto, aprobada: true });
     mensaje = "fotoPublicada";
   }
-  if (tipo === "curso") ok = cambiar(() => datos.cursos.push({ id: String(Date.now()), nombre: v.nombre.trim(), cultivo: v.cultivo }));
-  if (tipo === "especie") ok = cambiar(() => datos.especies.push({ ...v, id: "e" + Date.now() }));
+  if (tipo === "publicar") {
+    tarea = agregar("fotos", { src, titulo: v.titulo.trim(), texto: v.texto, fecha: v.fecha, aprobada: true });
+    mensaje = "fotoPublicada";
+  }
+  if (tipo === "comentario") {
+    tarea = agregar("comentarios", { nombre: v.nombre.trim(), texto: v.texto.trim(), fecha: hoy(), aprobado: false });
+    mensaje = "comentarioEnviado";
+  }
+  if (tipo === "curso") tarea = guardarSitio(d => d.cursos.push({ id, nombre: v.nombre.trim(), cultivo: v.cultivo }));
+  if (tipo === "especie") tarea = guardarSitio(d => d.especies.push({ ...v, id }));
   if (tipo === "taller") {
     const num = Number(f.dataset.n);
-    ok = cambiar(() => {
-      Object.assign(datos.talleres[num - 1], { fecha: v.fecha, es: v.es, en: v.en, asistentes: v.asistentes, hecho: f.elements.hecho.checked });
-      // Las fotos de taller las sube el administrador, por eso quedan aprobadas
-      if (src) datos.fotos.push({ id: "f" + Date.now(), src, taller: num, fecha: v.fecha || hoy(), texto: bi(v.es, v.en), aprobada: true });
-    });
-    if (ok) editando = null;
+    tarea = guardarSitio(d => Object.assign(d.talleres[num - 1], { fecha: v.fecha, es: v.es, en: v.en, asistentes: v.asistentes, hecho: f.elements.hecho.checked }))
+      .then(() => src && agregar("fotos", { src, taller: num, fecha: v.fecha || hoy(), texto: bi(v.es, v.en), aprobada: true }));
   }
-  if (ok) { dibujar(); avisar(t(mensaje)); }
+
+  const ok = await intentar(tarea);
+  if (boton) boton.disabled = false;
+  if (!ok) return;
+  delete f.dataset.sucio;
+  if (f.isConnected) f.reset();
+  if (tipo === "taller") editando = null;
+  dibujar();
+  avisar(t(mensaje));
 });
 
-// Si se aprueba algo en el panel, la página abierta en otra pestaña se actualiza
-window.addEventListener("storage", () => { datos = cargarDatos(); dibujar(); });
 window.addEventListener("hashchange", () => { dibujar(); window.scrollTo(0, 0); });
 dibujar();
+if (PANEL) {
+  firebase.auth().onAuthStateChanged(u => { usuario = u; comprobando = !!u; esAdmin = false; dibujar(); comprobarAdmin(); });
+} else conectar();

@@ -2,20 +2,22 @@
 
 Página bilingüe del huerto escolar del Instituto Comercial Alberto Valenzuela Llanos (INCOSAF), San Fernando, Chile.
 
-**Estado: prototipo.** Los datos son de ejemplo y se guardan solo en el navegador de cada persona. Todavía no hay cuentas ni base de datos.
+**Datos compartidos con Firebase** (plan gratuito Spark): comentarios, fotos, registros, progreso y talleres.
 
 ## Panel de gestión
 
-`gestion.html` sirve para aprobar comentarios, publicar fotos y editar el progreso, las camas, los talleres y las especies.
+`gestion.html`: se entra con correo y contraseña. Sirve para aprobar comentarios, publicar fotos y editar el progreso, las camas, los talleres, las especies y los cursos.
 
-**Todavía es de prueba:** los cambios se guardan solo en el navegador donde se hacen. Aún no tiene contraseña.
+Para que una cuenta sea administradora, en Firestore debe existir un documento `admins/<UID de la cuenta>`.
+
+Las reglas de seguridad están en `firestore.rules`. Si cambian, hay que pegarlas y publicarlas en la consola de Firebase.
 
 ## Qué archivo editar
 
 | Quiero cambiar... | Archivo |
 |---|---|
 | Textos en español e inglés | `textos.js` |
-| Cursos, especies, talleres y noticias de ejemplo | `datos.js` |
+| Contenido inicial (antes del primer cambio en el panel) | `datos.js` |
 | Colores y diseño | `estilos.css` |
 | Cómo funciona la página | `app.js` |
 | Logos y fotos | carpeta `img/` |
@@ -40,4 +42,4 @@ No subas nombres completos, fotos con rostros de estudiantes, autorizaciones de 
 
 - Logos oficiales de la Municipalidad de San Fernando, del Fondo YCAF 2026 y de Bloomberg Philanthropies.
 - Reemplazar las imágenes ilustrativas por fotos reales.
-- Cuentas y base de datos.
+- Cuentas por curso.
