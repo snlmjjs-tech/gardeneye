@@ -1,5 +1,7 @@
 /* Todos los textos fijos de la página. Cada línea: clave: ["español", "inglés"] */
 const TEXTOS = {
+  queSePlanta: ["¿Qué se va a plantar?", "What will be planted?"], cultivoIngles: ["En inglés (opcional)", "In English (optional)"],
+  cambiarCultivo: ["Guardar cultivo", "Save crop"],
   noGuardado: ["No se pudo guardar. Revisa tu conexión e inténtalo otra vez.", "Could not save. Check your connection and try again."],
   sinBase: ["La base de datos aún no está disponible.", "The database is not available yet."],
   salir: ["Cerrar sesión", "Log out"], correo: ["Correo", "Email"], clave: ["Contraseña", "Password"],

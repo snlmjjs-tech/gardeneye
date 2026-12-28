@@ -19,7 +19,13 @@ const fechaBonita = f => f ? new Date(f + "T12:00:00").toLocaleDateString(idioma
 const hoy = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const curso = id => datos.cursos.find(c => c.id === id);
 const especie = id => datos.especies.find(e => e.id === id);
-const nombreCultivo = c => { const e = especie(c.cultivo); return e ? bi(e.es, e.en) : ""; };
+const nombreCultivo = c => { const e = especie(c.cultivo); return e ? bi(e.es, e.en) : bi(c.cultivo, c.cultivoEn); };
+/* Si lo escrito es una especie con ficha, se guarda su código y así sale en los dos idiomas */
+function leerCultivo(v) {
+  const texto = v.cultivo.trim(), igual = x => String(x).toLowerCase() === texto.toLowerCase();
+  const e = datos.especies.find(x => igual(x.es) || igual(x.en));
+  return e ? { cultivo: e.id, cultivoEn: "" } : { cultivo: texto, cultivoEn: v.cultivoEn.trim() };
+}
 
 let reloj;
 function avisar(texto) {
@@ -104,6 +110,13 @@ function muro(limite) {
 }
 
 const campo = (etiqueta, html) => `<label>${etiqueta}${html}</label>`;
+/* Casillas para escribir el cultivo, con sugerencias de las especies que ya existen */
+const camposCultivo = c => {
+  const e = c && especie(c.cultivo);
+  return `${campo(t("queSePlanta"), `<input name="cultivo" maxlength="60" list="lista-especies" value="${esc(e ? e.es : c?.cultivo)}" required>`)}
+    <datalist id="lista-especies">${datos.especies.map(x => `<option value="${esc(bi(x.es, x.en))}">`).join("")}</datalist>
+    ${campo(t("cultivoIngles"), `<input name="cultivoEn" maxlength="60" value="${esc(e ? "" : c?.cultivoEn)}">`)}`;
+};
 
 /* ---------- Páginas ---------- */
 const PAGINAS = {
@@ -146,6 +159,9 @@ const PAGINAS = {
         return `
     <h1>${t("cama")} ${datos.cursos.indexOf(c) + 1} · ${esc(c.nombre)}</h1>
     <p>${t("cultivo")}: <a href="#especies">${esc(nombreCultivo(c)) || "—"}</a></p>
+    ${rol === "admin" ? `<form class="tarjeta" data-form="cultivo" data-curso="${esc(id)}" style="margin-bottom:1.25rem">
+      ${camposCultivo(c)}
+      <button class="boton">${t("cambiarCultivo")}</button></form>` : ""}
     ${puede ? `<div class="rejilla">
       <section class="tarjeta"><h2>${t("nuevoRegistro")}</h2>
         <form data-form="registro" data-curso="${esc(id)}">
@@ -265,7 +281,7 @@ const PAGINAS = {
     <h2>${t("agregarCurso")}</h2>
     <form class="tarjeta" data-form="curso">
       ${campo(t("nombreCurso"), `<input name="nombre" maxlength="40" required>`)}
-      ${campo(t("cultivo"), `<select name="cultivo">${datos.especies.map(e => `<option value="${esc(e.id)}">${esc(bi(e.es, e.en))}</option>`).join("")}</select>`)}
+      ${camposCultivo()}
       <button class="boton">${t("guardar")}</button>
     </form>
     <h2>${t("respaldo")}</h2><p>${t("respaldoTexto")}</p>
@@ -429,7 +445,11 @@ document.addEventListener("submit", async ev => {
     tarea = agregar("comentarios", { nombre: v.nombre.trim(), texto: v.texto.trim(), fecha: hoy(), aprobado: false });
     mensaje = "comentarioEnviado";
   }
-  if (tipo === "curso") tarea = guardarSitio(d => d.cursos.push({ id, nombre: v.nombre.trim(), cultivo: v.cultivo }));
+  if (tipo === "curso") { const nuevo = leerCultivo(v); tarea = guardarSitio(d => d.cursos.push({ id, nombre: v.nombre.trim(), ...nuevo })); }
+  if (tipo === "cultivo") {
+    const nuevo = leerCultivo(v);
+    tarea = guardarSitio(d => Object.assign(d.cursos.find(c => c.id === f.dataset.curso), nuevo));
+  }
   if (tipo === "especie") tarea = guardarSitio(d => d.especies.push({ ...v, id }));
   if (tipo === "taller") {
     const num = Number(f.dataset.n);
@@ -441,7 +461,7 @@ document.addEventListener("submit", async ev => {
   if (boton) boton.disabled = false;
   if (!ok) return;
   delete f.dataset.sucio;
-  if (f.isConnected) f.reset();
+  if (f.isConnected && tipo !== "cultivo") f.reset();
   if (tipo === "taller") editando = null;
   dibujar();
   avisar(t(mensaje));
