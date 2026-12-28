@@ -40,6 +40,5 @@ No subas nombres completos, fotos con rostros de estudiantes, autorizaciones de 
 
 ## Pendiente
 
-- Logos oficiales de la Municipalidad de San Fernando, del Fondo YCAF 2026 y de Bloomberg Philanthropies.
 - Reemplazar las imágenes ilustrativas por fotos reales.
 - Cuentas por curso.

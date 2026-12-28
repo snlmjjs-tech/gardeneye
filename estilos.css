@@ -174,7 +174,9 @@ th { background: var(--verde-claro); font-size: .92rem; }
 
 footer { background: #fff; border-top: 8px solid var(--hoja); padding: 2rem 0; font-size: .92rem; }
 .logos { display: flex; flex-wrap: wrap; gap: .8rem; margin: .5rem 0 1rem; }
-.logo-pendiente { border: 2px dashed #8a968c; border-radius: 10px; min-width: 200px; flex: 1; min-height: 76px; display: flex; align-items: center; justify-content: center; text-align: center; padding: .6rem; color: var(--gris); }
+.logo-fondo { flex: 1; min-width: 220px; height: 130px; display: flex; align-items: center; justify-content: center; padding: .8rem; border: 1px solid var(--borde); border-radius: 12px; background: #fff; overflow: hidden; }
+.logo-fondo img { max-width: 100%; max-height: 100%; }
+.logo-fondo.municipal { background: #1b52ae; }
 .demo[hidden], nav[hidden] { display: none; }
 .demo button { border: 0; background: none; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 .acceso { max-width: 30rem; }

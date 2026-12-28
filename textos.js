@@ -111,6 +111,5 @@ const TEXTOS = {
 
   apoyan: ["Proyecto financiado por el Fondo Juventud y Acción Climática 2026", "Project funded by the 2026 Youth Climate Action Fund"],
   patrocina: ["Organización patrocinante: AFEPUCOL", "Sponsoring organisation: AFEPUCOL"],
-  logoPendiente: ["logo oficial pendiente", "official logo pending"],
   muni: ["Municipalidad de San Fernando", "Municipality of San Fernando"]
 };

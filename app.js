@@ -371,8 +371,11 @@ function dibujar() {
   document.body.dataset.visto = "1";
 
   $("#pie").innerHTML = `<div class="pie-int"><p><strong>${t("apoyan")}</strong></p>
-    <div class="logos">${[t("muni"), "Youth Climate Action Fund 2026", "Bloomberg Philanthropies"].map(n =>
-      `<div class="logo-pendiente"><span>${n}<br><small>(${t("logoPendiente")})</small></span></div>`).join("")}</div>
+    <div class="logos">
+      <div class="logo-fondo municipal"><img src="img/logo-municipalidad.png" alt="${t("muni")}"></div>
+      <div class="logo-fondo"><img src="img/logo-ycaf.png" alt="Youth Climate Action Fund"></div>
+      <div class="logo-fondo"><img src="img/logo-bloomberg.png" alt="Bloomberg Philanthropies"></div>
+    </div>
     <p>${t("patrocina")} · Instituto Comercial Alberto Valenzuela Llanos, San Fernando, Chile</p></div>`;
 }
 
