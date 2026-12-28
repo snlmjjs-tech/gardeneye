@@ -60,6 +60,8 @@ const ICONOS = {
   equipo: '<circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7 20c0-4 2-6 5-6s5 2 5 6M2 18c0-3 1-4 3-4M22 18c0-3-1-4-3-4"/>',
   laptop: '<path d="M5 5h14v11H5zM2 19h20"/>',
   reciclar: '<path d="M8 7l3-4 4 6M15 9l-1-4M15 9l4-1M18 12l3 5-3 3h-5M13 20l3-3M13 20l3 3M8 20H5l-2-4 3-5M6 11l-4 1M6 11l1 4"/>',
+  check: '<path d="M4 12.500l5 5L20 6.500"/>',
+  flecha: '<path d="M4 12h16M13 5l7 7-7 7"/>',
   corazon: '<path d="M12 20S3 15 3 8.5C3 4 9 3 12 7c3-4 9-3 9 1.500C21 15 12 20 12 20z"/>'
 };
 const icono = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`;
@@ -80,9 +82,10 @@ const tarjetas = lista => `<div class="rejilla">${lista.map(a => {
 
 function progreso() {
   const pct = datos.etapas.filter(Boolean).length * 25;
-  return `<section class="tarjeta"><h2>${icono("hoja")} ${t("progreso")}</h2>
-    <div class="progreso"><div class="anillo" style="--p:${pct}" role="img" aria-label="${pct}%"><span>${pct}%</span></div>
-    <ul>${datos.etapas.map((ok, i) => `<li class="${ok ? "ok" : ""}">${ok ? "✔" : "☐"} ${t("etapa" + i)}</li>`).join("")}</ul></div></section>`;
+  return `<section class="progreso" aria-labelledby="h-progreso"><div class="ancho">
+    <div><h2 id="h-progreso">${t("progreso")}</h2><p class="pct">${pct}<small>%</small></p><p>${t("general")}</p></div>
+    <ol>${datos.etapas.map((ok, i) => `<li class="${ok ? "ok" : ""}"><span class="punto">${ok ? icono("check") : ""}</span>${t("etapa" + i)}</li>`).join("")}</ol>
+  </div></section>`;
 }
 
 function muro(limite) {
@@ -101,23 +104,25 @@ const campo = (etiqueta, html) => `<label>${etiqueta}${html}</label>`;
 /* ---------- Páginas ---------- */
 const PAGINAS = {
   inicio: () => `
-    <section class="portada">
-      <h1>Garden Eye</h1>
-      <p class="cinta">${t("subtitulo")}</p>
-      <p>${t("portadaTexto")}</p>
-      <p><a class="boton claro" href="#huerto">▶ ${t("verHuerto")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
-    </section>
-    <ul class="pilares">${[["hoja", "cultivamos"], ["laptop", "tecnologia"], ["equipo", "enEquipo"], ["reciclar", "cuidamos"]].map(([i, k]) => `<li>${icono(i)}<span>${t(k)}</span></li>`).join("")}</ul>
-    <div class="columnas">
-      <div>
-        <section class="tarjeta"><div class="titulo"><h2>${icono("hoja")} ${t("actualizaciones")}</h2><a href="#galeria">${t("verTodas")} →</a></div>
-        ${tarjetas(actualizaciones().slice(0, 3))}<p class="suave">${t("ilustrativa")}</p></section>
-        <div class="rejilla">
-          <section class="tarjeta"><h2>${t("objetivo")}</h2><p>${t("objetivoTexto")}</p><p class="suave">${t("intro")}</p></section>
-          <section class="tarjeta"><h2>${t("equipo")}</h2><p>${t("equipoTexto")}</p></section>
-        </div>
+    <section class="portada"><div class="ancho">
+      <div class="portada-texto">
+        <h1>Garden <span>Eye</span></h1>
+        <p class="cinta">${t("subtitulo")}</p>
+        <p class="entrada">${t("portadaTexto")}</p>
+        <p class="botones"><a class="boton sol" href="#huerto">${t("verHuerto")} ${icono("flecha")}</a> <a class="boton borde" href="#comunidad">${t("unirse")}</a></p>
       </div>
-      <aside>${progreso()}${muro(2)}</aside>
+      <img class="portada-foto" src="img/portada.webp" alt="">
+    </div></section>
+    <div class="franja"><ul class="ancho">${[["hoja", "cultivamos"], ["laptop", "tecnologia"], ["equipo", "enEquipo"], ["reciclar", "cuidamos"]].map(([i, k]) => `<li>${icono(i)}<span>${t(k)}</span></li>`).join("")}</ul></div>
+    <section class="ancho bloque">
+      <div class="titulo"><h2>${t("actualizaciones")}</h2><a href="#galeria">${t("verTodas")} ${icono("flecha")}</a></div>
+      <div class="destacadas">${tarjetas(actualizaciones().slice(0, 3))}</div>
+      <p class="suave">${t("ilustrativa")}</p>
+    </section>
+    ${progreso()}
+    <div class="ancho bloque dos">
+      <section class="relato"><h2>${t("objetivo")}</h2><p class="grande">${t("objetivoTexto")}</p><p>${t("intro")}</p><h2>${t("equipo")}</h2><p>${t("equipoTexto")}</p></section>
+      ${muro(3)}
     </div>`,
 
   comunidad: () => `<h1>${t("comunidad")}</h1>${muro()}`,
@@ -215,7 +220,7 @@ const PAGINAS = {
       const s = cosechas.filter(r => r.curso === id && r.unidad === u).reduce((a, r) => a + Number(r.cantidad), 0);
       return s ? `${Math.round(s * 10) / 10} ${t(u)}` : "";
     }).filter(Boolean).join(" · ") || "—";
-    return `<h1>${t("crecimiento")}</h1><p>${t("avancesIntro")}</p>${progreso()}<br>
+    return `<h1>${t("crecimiento")}</h1><p>${t("avancesIntro")}</p>${progreso()}
     <div class="rejilla">
       ${cifra(datos.talleres.filter(w => w.hecho).length + " / 6", "talleresHechos")}
       ${cifra(datos.cursos.length, "cursosPart")}
@@ -277,7 +282,9 @@ function dibujar() {
   const enlaces = [...(sub.length > 1 ? sub.map(x => [x, x]) : []), ...extra];
   $("#demo").innerHTML = `<span>${t("demoAviso")}</span>${enlaces.map(([h, k]) => `<a href="#${esc(h)}">${t(k)}</a>`).join("")}`;
 
-  $("#contenido").innerHTML = PAGINAS[pagina](id);
+  $("#contenido").innerHTML = pagina === "inicio" ? PAGINAS.inicio() : `<div class="ancho pagina">${PAGINAS[pagina](id)}</div>`;
+  $("#contenido").classList.toggle("entrando", pagina === "inicio" && !document.body.dataset.visto);
+  document.body.dataset.visto = "1";
 
   $("#pie").innerHTML = `<div class="pie-int"><p><strong>${t("apoyan")}</strong></p>
     <div class="logos">${[t("muni"), "Youth Climate Action Fund 2026", "Bloomberg Philanthropies"].map(n =>
